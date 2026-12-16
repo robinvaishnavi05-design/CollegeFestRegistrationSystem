@@ -1,0 +1,47 @@
+
+# College Fest Registration System
+
+A Java-based College Fest Registration System developed using Java, JavaFX, JDBC and MySQL.
+
+## Features
+
+### Participant
+- Create a new account and log in.
+- View all available fest events.
+- Register for events.
+- View personal event registrations.
+
+### Admin
+- Secure admin login.
+- Add and manage fest events.
+- View participant details.
+- Manage volunteers.
+- View event registrations.
+
+## Technologies Used
+- Java
+- JavaFX
+- JDBC
+- MySQL
+- MySQL Connector/J
+
+## Database
+Database name: college_fest
+
+Main tables:
+- fest_events
+- participants
+- participant_accounts
+- admin_accounts
+- volunteers
+
+## How to Run
+1. Install JDK and JavaFX.
+2. Install MySQL Server.
+3. Create the college_fest database and required tables.
+4. Configure DBConnection.java with your local database credentials.
+5. Add MySQL Connector/J to the lib folder.
+6. Compile and run FestApp.java.
+
+## Developer
+College Fest Registration System

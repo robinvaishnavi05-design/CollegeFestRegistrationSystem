@@ -1,0 +1,6 @@
+*.class
+.vscode/
+.DS_Store
+Thumbs.db
+*.crdownload
+javafx/
