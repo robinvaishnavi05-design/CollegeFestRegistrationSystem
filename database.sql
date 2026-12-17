@@ -79,4 +79,12 @@ CREATE TABLE group_team_members (
         REFERENCES group_teams(team_id)
         ON DELETE CASCADE
 );
+-- Add maximum team limit for group events
+ALTER TABLE fest_events
+ADD COLUMN max_teams INT DEFAULT NULL;
+
+UPDATE fest_events
+SET max_teams = 20
+WHERE event_type = 'GROUP';
+
 
