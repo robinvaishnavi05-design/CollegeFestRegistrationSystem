@@ -1,4 +1,3 @@
-
 import javafx.application.Application;
 import javafx.stage.Stage;
 import javafx.scene.Scene;
@@ -15,9 +14,11 @@ public class EventsPage extends Application {
         participantEmail = email;
     }
 
-    private VBox createEventCard(String name, String date,
-                                 String time, String venue,
-                                 String emoji) {
+       private VBox createEventCard(
+        int eventId,
+        String name, String date, String time,
+        String venue, String emoji, String eventType,
+        int minTeamSize, int maxTeamSize) {
 
         Label icon = new Label(emoji);
         icon.setStyle("-fx-font-size: 42px;");
@@ -28,15 +29,28 @@ public class EventsPage extends Application {
             "-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: white;"
         );
 
-        Label details = new Label(
-            "Date: " + date + "\nTime: " + time + "\nVenue: " + venue
-        );
+        String detailsText =
+            "Date: " + date +
+            "\nTime: " + time +
+            "\nVenue: " + venue;
 
+        if (eventType.equalsIgnoreCase("GROUP")) {
+            detailsText += "\nTeam Size: " +
+                minTeamSize + " - " + maxTeamSize + " members";
+        } else {
+            detailsText += "\nRegistration: Individual";
+        }
+
+        Label details = new Label(detailsText);
         details.setStyle(
             "-fx-font-size: 14px; -fx-text-fill: #ffe1ec; -fx-line-spacing: 8px;"
         );
 
-        Button register = new Button("REGISTER NOW");
+        Button register = new Button(
+            eventType.equalsIgnoreCase("GROUP")
+                ? "REGISTER AS A TEAM"
+                : "REGISTER NOW"
+        );
 
         register.setStyle(
             "-fx-background-color: linear-gradient(to right, #FF4FA3, #FF007F);" +
@@ -45,8 +59,7 @@ public class EventsPage extends Application {
             "-fx-font-weight: bold;" +
             "-fx-padding: 14 28;" +
             "-fx-background-radius: 25;" +
-            "-fx-cursor: hand;" +
-            "-fx-effect: dropshadow(gaussian, #FF1493, 12, 0.4, 0, 3);"
+            "-fx-cursor: hand;"
         );
 
         register.setOnAction(e -> {
@@ -56,6 +69,20 @@ public class EventsPage extends Application {
                     "Please log in first.").showAndWait();
                 return;
             }
+
+            if (eventType.equalsIgnoreCase("GROUP")) {
+
+    GroupRegistrationPage page = new GroupRegistrationPage();
+
+    page.start(
+        (Stage) register.getScene().getWindow(),
+        participantEmail,
+        eventId,
+        name
+    );
+
+    return;
+}
 
             String result = EventRegistration.registerParticipant(
                 participantEmail, name
@@ -112,17 +139,23 @@ public class EventsPage extends Application {
         if (event.contains("music")) return "🎵";
         if (event.contains("art") || event.contains("paint")) return "🎨";
         if (event.contains("sport") || event.contains("game")) return "🏆";
+        if (event.contains("treasure")) return "🗺️";
 
         return "🎉";
     }
 
-    private void loadEvents(FlowPane cards, Label message) {
+    private void loadEvents(
+            FlowPane individualCards,
+            FlowPane groupCards,
+            Label message) {
 
-        cards.getChildren().clear();
+        individualCards.getChildren().clear();
+        groupCards.getChildren().clear();
 
         String query =
-            "SELECT event_name, event_date, event_time, venue " +
-            "FROM fest_events ORDER BY event_id";
+    "SELECT event_id, event_name, event_date, event_time, venue, " +
+    "event_type, min_team_size, max_team_size " +
+    "FROM fest_events ORDER BY event_id";
 
         try (Connection con = DBConnection.getConnection()) {
 
@@ -134,28 +167,39 @@ public class EventsPage extends Application {
             try (PreparedStatement ps = con.prepareStatement(query);
                  ResultSet rs = ps.executeQuery()) {
 
-                int count = 0;
+                int individualCount = 0;
+                int groupCount = 0;
 
                 while (rs.next()) {
 
+                    int eventId = rs.getInt("event_id");
                     String name = rs.getString("event_name");
                     String date = rs.getString("event_date");
                     String time = rs.getString("event_time");
                     String venue = rs.getString("venue");
+                    String eventType = rs.getString("event_type");
+
+                    int minSize = rs.getInt("min_team_size");
+                    int maxSize = rs.getInt("max_team_size");
 
                     VBox card = createEventCard(
-                        name, date, time, venue, getEmoji(name)
-                    );
+    eventId, name, date, time, venue,
+    getEmoji(name), eventType, minSize, maxSize
+);
 
-                    cards.getChildren().add(card);
-                    count++;
+                    if ("GROUP".equalsIgnoreCase(eventType)) {
+                        groupCards.getChildren().add(card);
+                        groupCount++;
+                    } else {
+                        individualCards.getChildren().add(card);
+                        individualCount++;
+                    }
                 }
 
-                if (count == 0) {
-                    message.setText("No events available right now.");
-                } else {
-                    message.setText(count + " exciting events available!");
-                }
+                message.setText(
+                    individualCount + " Individual Events  |  " +
+                    groupCount + " Group Events available!"
+                );
             }
 
         } catch (Exception e) {
@@ -166,29 +210,29 @@ public class EventsPage extends Application {
 
     @Override
     public void start(Stage stage) {
+
         Button backBtn = new Button("← BACK");
 
-backBtn.setStyle(
-    "-fx-background-color: transparent;" +
-    "-fx-text-fill: white;" +
-    "-fx-font-size: 15px;" +
-    "-fx-font-weight: bold;" +
-    "-fx-border-color: #FF9ACB;" +
-    "-fx-border-width: 1.5;" +
-    "-fx-padding: 10 25;" +
-    "-fx-background-radius: 20;" +
-    "-fx-border-radius: 20;" +
-    "-fx-cursor: hand;"
-);
+        backBtn.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 15px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-border-color: #FF9ACB;" +
+            "-fx-border-width: 1.5;" +
+            "-fx-padding: 10 25;" +
+            "-fx-background-radius: 20;" +
+            "-fx-border-radius: 20;" +
+            "-fx-cursor: hand;"
+        );
 
-backBtn.setOnAction(e -> {
-    ParticipantDashboard dashboard = new ParticipantDashboard();
-    dashboard.setParticipantEmail(participantEmail);
-    dashboard.start(stage);
-});
+        backBtn.setOnAction(e -> {
+            ParticipantDashboard dashboard = new ParticipantDashboard();
+            dashboard.setParticipantEmail(participantEmail);
+            dashboard.start(stage);
+        });
 
         Label title = new Label("BOOK YOUR EVENTS");
-
         title.setStyle(
             "-fx-font-size: 38px; -fx-font-weight: bold; -fx-text-fill: white;"
         );
@@ -196,27 +240,41 @@ backBtn.setOnAction(e -> {
         Label subtitle = new Label(
             "Choose your passion. Join the celebration!"
         );
-
         subtitle.setStyle(
             "-fx-font-size: 17px; -fx-text-fill: #ffd6e7;"
         );
 
         Label message = new Label("Loading events...");
-
         message.setStyle(
             "-fx-font-size: 16px; -fx-text-fill: white;"
         );
 
-        FlowPane cards = new FlowPane();
-        cards.setHgap(25);
-        cards.setVgap(25);
-        cards.setAlignment(Pos.CENTER);
-        cards.setPadding(new Insets(20));
+        Label individualTitle = new Label("INDIVIDUAL EVENTS");
+        individualTitle.setStyle(
+            "-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: white;"
+        );
 
-        loadEvents(cards, message);
+        Label groupTitle = new Label("GROUP EVENTS");
+        groupTitle.setStyle(
+            "-fx-font-size: 26px; -fx-font-weight: bold; -fx-text-fill: white;"
+        );
+
+        FlowPane individualCards = new FlowPane();
+        individualCards.setHgap(25);
+        individualCards.setVgap(25);
+        individualCards.setAlignment(Pos.CENTER_LEFT);
+        individualCards.setPadding(new Insets(15));
+
+        FlowPane groupCards = new FlowPane();
+        groupCards.setHgap(25);
+        groupCards.setVgap(25);
+        groupCards.setAlignment(Pos.CENTER_LEFT);
+        groupCards.setPadding(new Insets(15));
 
         Button refresh = new Button("↻ REFRESH EVENTS");
-
+        refresh.setDisable(false);
+refresh.setMouseTransparent(false);
+refresh.setFocusTraversable(true);
         refresh.setStyle(
             "-fx-background-color: #FF4FA3;" +
             "-fx-text-fill: white;" +
@@ -227,9 +285,28 @@ backBtn.setOnAction(e -> {
             "-fx-cursor: hand;"
         );
 
-        refresh.setOnAction(e -> loadEvents(cards, message));
+        refresh.setOnAction(e -> {
+    System.out.println("REFRESH BUTTON CLICKED!");
 
-        ScrollPane scroll = new ScrollPane(cards);
+    new Alert(
+        Alert.AlertType.INFORMATION,
+        "Refresh button is working!"
+    ).showAndWait();
+
+    loadEvents(individualCards, groupCards, message);
+});
+
+        VBox eventContent = new VBox(
+            15,
+            individualTitle,
+            individualCards,
+            groupTitle,
+            groupCards
+        );
+
+        eventContent.setPadding(new Insets(20));
+
+        ScrollPane scroll = new ScrollPane(eventContent);
         scroll.setFitToWidth(true);
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroll.setStyle(
@@ -237,13 +314,13 @@ backBtn.setOnAction(e -> {
             "-fx-background-color: transparent;"
         );
 
-       HBox topBar = new HBox(backBtn);
-topBar.setAlignment(Pos.CENTER_LEFT);
-topBar.setMaxWidth(Double.MAX_VALUE);
+        HBox topBar = new HBox(backBtn);
+        topBar.setAlignment(Pos.CENTER_LEFT);
 
-VBox content = new VBox(
-    20, topBar, title, subtitle, message, refresh, scroll
-);
+        VBox content = new VBox(
+            20, topBar, title, subtitle, message, refresh, scroll
+        );
+
         content.setAlignment(Pos.TOP_CENTER);
         content.setPadding(new Insets(35));
         VBox.setVgrow(scroll, Priority.ALWAYS);
@@ -254,6 +331,8 @@ VBox content = new VBox(
             "-fx-background-color: linear-gradient(to bottom right, " +
             "#210014, #d11e7d, #A00060, #E60073, #8A155F);"
         );
+
+        loadEvents(individualCards, groupCards, message);
 
         Scene scene = new Scene(root, 1200, 750);
 

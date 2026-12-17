@@ -13,24 +13,23 @@ public class AdminDashboard extends Application {
 
     @Override
     public void start(Stage stage) {
+
         Button backBtn = new Button("← BACK");
 
-backBtn.setStyle(
-    "-fx-background-color: transparent;" +
-    "-fx-text-fill: white;" +
-    "-fx-font-size: 15px;" +
-    "-fx-font-weight: bold;" +
-    "-fx-border-color: #FF9ACB;" +
-    "-fx-border-width: 1.5;" +
-    "-fx-padding: 10 25;" +
-    "-fx-background-radius: 20;" +
-    "-fx-border-radius: 20;" +
-    "-fx-cursor: hand;"
-);
+        backBtn.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 15px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-border-color: #FF9ACB;" +
+            "-fx-border-width: 1.5;" +
+            "-fx-padding: 10 25;" +
+            "-fx-background-radius: 20;" +
+            "-fx-border-radius: 20;" +
+            "-fx-cursor: hand;"
+        );
 
-backBtn.setOnAction(e -> {
-    new AdminPage().start(stage);
-});
+        backBtn.setOnAction(e -> new AdminPage().start(stage));
 
         Label title = new Label("ADMIN DASHBOARD");
         title.setFont(Font.font("Arial", 32));
@@ -43,73 +42,70 @@ backBtn.setOnAction(e -> {
         Button events = createButton("MANAGE EVENTS");
         Button participants = createButton("VIEW PARTICIPANTS");
         Button volunteers = createButton("MANAGE VOLUNTEERS");
-        Button registrations = createButton("VIEW REGISTRATIONS");
+
+        Button individual = createButton(
+            "VIEW INDIVIDUAL REGISTRATIONS"
+        );
+
+        Button group = createButton(
+            "VIEW GROUP REGISTRATIONS"
+        );
+
         Button logout = createButton("LOG OUT");
 
-       events.setOnAction(e -> {
-    try {
-        new ManageEventsPage().start(stage);
-    } catch (Exception ex) {
-        ex.printStackTrace();
-    }
-});
-
-        participants.setOnAction(e -> {
-    try {
-        new AdminParticipantsPage().start(stage);
-    } catch (Exception ex) {
-        ex.printStackTrace();
-    }
-});
-
-        volunteers.setOnAction(e -> {
-    try {
-        new AdminVolunteersPage().start(stage);
-    } catch (Exception ex) {
-        ex.printStackTrace();
-    }
-});
-
-       registrations.setOnAction(e -> {
-    try {
-        new AdminRegistrationsPage().start(stage);
-    } catch (Exception ex) {
-        ex.printStackTrace();
-    }
-});
-        logout.setOnAction(e -> {
-            try {
-                new AdminPage().start(stage);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        });
-
-        VBox content = new VBox(22,
-            title, subtitle,
-            events, participants,
-            volunteers, registrations, logout
+        events.setOnAction(e ->
+            new ManageEventsPage().start(stage)
         );
-        HBox topBar = new HBox(backBtn);
-topBar.setAlignment(Pos.CENTER_LEFT);
-topBar.setPadding(new Insets(15, 25, 0, 25));
+
+        participants.setOnAction(e ->
+            new AdminParticipantsPage().start(stage)
+        );
+
+        volunteers.setOnAction(e ->
+            new AdminVolunteersPage().start(stage)
+        );
+
+        individual.setOnAction(e ->
+            new AdminIndividualRegistrationsPage().start(stage)
+        );
+
+        group.setOnAction(e ->
+            new AdminGroupRegistrationsPage().start(stage)
+        );
+
+        logout.setOnAction(e ->
+            new AdminPage().start(stage)
+        );
+
+        VBox content = new VBox(
+            18,
+            title,
+            subtitle,
+            events,
+            participants,
+            volunteers,
+            individual,
+            group,
+            logout
+        );
 
         content.setAlignment(Pos.CENTER);
-        content.setPadding(new Insets(40));
+        content.setPadding(new Insets(30));
+
+        HBox topBar = new HBox(backBtn);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(15, 25, 0, 25));
+
         BorderPane root = new BorderPane();
+        root.setTop(topBar);
+        root.setCenter(content);
 
-root.setTop(topBar);
-BorderPane.setMargin(topBar, new Insets(20, 25, 0, 25));
+        root.setStyle(
+            "-fx-background-color: linear-gradient(to bottom right, " +
+            "#210014, #59002F, #A00060, #E60073, #8A155F);"
+        );
 
-root.setCenter(content);
-
-root.setStyle(
-    "-fx-background-color: linear-gradient(to bottom right, "
-    + "#210014, #59002F, #A00060, #E60073, #8A155F);"
-);
-
-        
-       Scene scene = new Scene(root, 1000, 700);
+        Scene scene = new Scene(root, 1000, 750);
 
         stage.setTitle("College Fest - Admin Dashboard");
         stage.setScene(scene);
@@ -120,19 +116,19 @@ root.setStyle(
 
         Button button = new Button(text);
 
-        button.setPrefWidth(330);
-        button.setPrefHeight(52);
+        button.setPrefWidth(350);
+        button.setPrefHeight(48);
 
-        button.setFont(Font.font("Arial", 15));
+        button.setFont(Font.font("Arial", 14));
         button.setTextFill(Color.WHITE);
 
         button.setStyle(
-            "-fx-background-color: linear-gradient(to right, "
-            + "#FF4FA3, #FF007F);"
-            + "-fx-background-radius: 25;"
-            + "-fx-font-weight: bold;"
-            + "-fx-effect: dropshadow(gaussian, #FF4FA3, 15, 0.4, 0, 3);"
-            + "-fx-cursor: hand;"
+            "-fx-background-color: linear-gradient(to right, " +
+            "#FF4FA3, #FF007F);" +
+            "-fx-background-radius: 25;" +
+            "-fx-font-weight: bold;" +
+            "-fx-effect: dropshadow(gaussian, #FF4FA3, 15, 0.4, 0, 3);" +
+            "-fx-cursor: hand;"
         );
 
         button.setOnMouseEntered(e -> {

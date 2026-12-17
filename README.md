@@ -10,6 +10,9 @@ A Java-based College Fest Registration System developed using Java, JavaFX, JDBC
 - View all available fest events.
 - Register for events.
 - View personal event registrations.
+- Register for group events by creating a team.
+- Add team members with their individual details.
+- View personal individual and group registrations.
 
 ### Admin
 - Secure admin login.
@@ -17,6 +20,8 @@ A Java-based College Fest Registration System developed using Java, JavaFX, JDBC
 - View participant details.
 - Manage volunteers.
 - View event registrations.
+- View individual registrations separately.
+- View group registrations with complete team member details.
 
 ## Technologies Used
 - Java

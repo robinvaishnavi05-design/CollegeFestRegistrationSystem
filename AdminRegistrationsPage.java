@@ -8,10 +8,7 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
-
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
+import java.sql.*;
 
 public class AdminRegistrationsPage extends Application {
 
@@ -19,76 +16,50 @@ public class AdminRegistrationsPage extends Application {
 
     @Override
     public void start(Stage stage) {
-        Button backBtn = new Button("← BACK");
 
-backBtn.setStyle(
-    "-fx-background-color: transparent;" +
-    "-fx-text-fill: white;" +
-    "-fx-font-size: 15px;" +
-    "-fx-font-weight: bold;" +
-    "-fx-border-color: #FF9ACB;" +
-    "-fx-border-width: 1.5;" +
-    "-fx-padding: 10 25;" +
-    "-fx-background-radius: 20;" +
-    "-fx-border-radius: 20;" +
-    "-fx-cursor: hand;"
-);
-
-backBtn.setOnAction(e -> {
-    new AdminDashboard().start(stage);
-});
+        Button backBtn = createButton("← BACK TO DASHBOARD");
+        backBtn.setOnAction(e -> new AdminDashboard().start(stage));
 
         Label title = new Label("EVENT REGISTRATIONS");
         title.setFont(Font.font("Arial", 30));
         title.setTextFill(Color.WHITE);
 
-        Label subtitle = new Label("All participant event bookings");
+        Label subtitle = new Label(
+            "Individual and group participant bookings"
+        );
         subtitle.setTextFill(Color.web("#FFD1E8"));
 
-        registrationList = new VBox(12);
-        registrationList.setPadding(new Insets(15));
+        registrationList = new VBox(15);
+        registrationList.setPadding(new Insets(20));
 
         ScrollPane scrollPane = new ScrollPane(registrationList);
         scrollPane.setFitToWidth(true);
-        scrollPane.setPrefHeight(480);
+        scrollPane.setStyle("-fx-background: transparent;");
 
         Button refresh = createButton("REFRESH REGISTRATIONS");
-        Button back = createButton("BACK TO DASHBOARD");
-
         refresh.setOnAction(e -> loadRegistrations());
 
-        back.setOnAction(e -> {
-            try {
-                new AdminDashboard().start(stage);
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        });
+        HBox topBar = new HBox(backBtn);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+        topBar.setPadding(new Insets(15, 25, 0, 25));
 
-       HBox topBar = new HBox(back);
-topBar.setAlignment(Pos.CENTER_LEFT);
-topBar.setPadding(new Insets(15, 25, 0, 25));
+        VBox content = new VBox(
+            18, title, subtitle, scrollPane, refresh
+        );
+        content.setAlignment(Pos.CENTER);
+        content.setPadding(new Insets(25));
 
-VBox content = new VBox(18,
-    title, subtitle, scrollPane, refresh
-);
+        BorderPane root = new BorderPane();
+        root.setTop(topBar);
+        root.setCenter(content);
 
-content.setAlignment(Pos.CENTER);
-content.setPadding(new Insets(25));
-
-BorderPane root = new BorderPane();
-root.setTop(topBar);
-BorderPane.setMargin(topBar, new Insets(20, 25, 0, 25));
-root.setCenter(content);
         root.setStyle(
             "-fx-background-color: linear-gradient(to bottom right, " +
             "#210014, #59002F, #A00060, #E60073, #8A155F);"
         );
 
-        Scene scene = new Scene(root, 1000, 700);
-
         stage.setTitle("College Fest - Event Registrations");
-        stage.setScene(scene);
+        stage.setScene(new Scene(root, 1000, 700));
         stage.show();
 
         loadRegistrations();
@@ -98,13 +69,6 @@ root.setCenter(content);
 
         registrationList.getChildren().clear();
 
-        String sql =
-            "SELECT p.participant_name, p.email, p.phone, " +
-            "f.event_name, f.event_date, f.event_time, f.venue " +
-            "FROM participants p " +
-            "JOIN fest_events f ON p.event_id = f.event_id " +
-            "ORDER BY f.event_date";
-
         try (Connection con = DBConnection.getConnection()) {
 
             if (con == null) {
@@ -112,53 +76,137 @@ root.setCenter(content);
                 return;
             }
 
-            try (PreparedStatement ps = con.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
+            int count = 0;
 
-                int count = 0;
+            // INDIVIDUAL REGISTRATIONS
+            String individualSql =
+                "SELECT p.participant_name, p.email, p.phone, " +
+                "f.event_name, f.event_date, f.event_time, f.venue " +
+                "FROM participants p " +
+                "JOIN fest_events f ON p.event_id = f.event_id " +
+                "ORDER BY f.event_date";
+
+            try (PreparedStatement ps =
+                    con.prepareStatement(individualSql);
+                 ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
 
                     count++;
 
                     Label details = new Label(
-                        "REGISTRATION " + count + "\n\n" +
-                        "Participant: " + rs.getString("participant_name") + "\n" +
-                        "Email: " + rs.getString("email") + "\n" +
-                        "Phone: " + rs.getString("phone") + "\n\n" +
-                        "Event: " + rs.getString("event_name") + "\n" +
-                        "Date: " + rs.getDate("event_date") + "\n" +
-                        "Time: " + rs.getTime("event_time") + "\n" +
-                        "Venue: " + rs.getString("venue")
+                        "INDIVIDUAL REGISTRATION " + count + "\n\n" +
+                        "Participant: " + rs.getString("participant_name") +
+                        "\nEmail: " + rs.getString("email") +
+                        "\nPhone: " + rs.getString("phone") +
+                        "\n\nEvent: " + rs.getString("event_name") +
+                        "\nDate: " + rs.getDate("event_date") +
+                        "\nTime: " + rs.getTime("event_time") +
+                        "\nVenue: " + rs.getString("venue")
                     );
 
-                    details.setTextFill(Color.WHITE);
-                    details.setFont(Font.font("Arial", 14));
-                    details.setMaxWidth(Double.MAX_VALUE);
-                    details.setPadding(new Insets(18));
-
-                    details.setStyle(
-                        "-fx-background-color: linear-gradient(to right, " +
-                        "#780044, #B00065, #D62987);" +
-                        "-fx-background-radius: 18;" +
-                        "-fx-border-color: #FF9ACB;" +
-                        "-fx-border-radius: 18;"
-                    );
-
+                    styleCard(details);
                     registrationList.getChildren().add(details);
                 }
+            }
 
-                if (count == 0) {
-                    Label empty = new Label("No registrations found yet.");
-                    empty.setTextFill(Color.WHITE);
-                    registrationList.getChildren().add(empty);
+            // GROUP REGISTRATIONS
+            String groupSql =
+                "SELECT t.team_name, t.leader_email, " +
+                "m.participant_name, m.email, m.phone, m.member_role, " +
+                "f.event_name, f.event_date, f.event_time, f.venue " +
+                "FROM group_teams t " +
+                "JOIN group_team_members m ON t.team_id = m.team_id " +
+                "JOIN fest_events f ON t.event_id = f.event_id " +
+                "ORDER BY f.event_date, t.team_id";
+
+            try (PreparedStatement ps =
+                    con.prepareStatement(groupSql);
+                 ResultSet rs = ps.executeQuery()) {
+
+                String currentTeam = "";
+                StringBuilder teamDetails = new StringBuilder();
+                boolean hasTeam = false;
+
+                while (rs.next()) {
+
+                    String teamName = rs.getString("team_name");
+
+                    if (hasTeam && !teamName.equals(currentTeam)) {
+                        count++;
+                        addTeamCard(count, teamDetails.toString());
+                        teamDetails.setLength(0);
+                    }
+
+                    if (!teamName.equals(currentTeam) || !hasTeam) {
+
+                        currentTeam = teamName;
+                        hasTeam = true;
+
+                        teamDetails.append(
+                            "GROUP REGISTRATION\n\n" +
+                            "Team: " + teamName +
+                            "\nEvent: " + rs.getString("event_name") +
+                            "\nDate: " + rs.getDate("event_date") +
+                            "\nTime: " + rs.getTime("event_time") +
+                            "\nVenue: " + rs.getString("venue") +
+                            "\nTeam Leader: " + rs.getString("leader_email") +
+                            "\n\nTEAM MEMBERS\n"
+                        );
+                    }
+
+                    teamDetails.append(
+                        "\nName: " + rs.getString("participant_name") +
+                        "\nEmail: " + rs.getString("email") +
+                        "\nPhone: " + rs.getString("phone") +
+                        "\nRole: " + rs.getString("member_role") +
+                        "\n"
+                    );
                 }
+
+                if (hasTeam) {
+                    count++;
+                    addTeamCard(count, teamDetails.toString());
+                }
+            }
+
+            if (count == 0) {
+                Label empty = new Label("No registrations found yet.");
+                empty.setTextFill(Color.WHITE);
+                registrationList.getChildren().add(empty);
             }
 
         } catch (Exception ex) {
             ex.printStackTrace();
-            showMessage("Unable to load registrations.");
+            showMessage("Unable to load registrations: " + ex.getMessage());
         }
+    }
+
+    private void addTeamCard(int count, String detailsText) {
+
+        Label details = new Label(
+            "TEAM REGISTRATION " + count + "\n\n" + detailsText
+        );
+
+        styleCard(details);
+        registrationList.getChildren().add(details);
+    }
+
+    private void styleCard(Label details) {
+
+        details.setTextFill(Color.WHITE);
+        details.setFont(Font.font("Arial", 14));
+        details.setMaxWidth(Double.MAX_VALUE);
+        details.setWrapText(true);
+        details.setPadding(new Insets(18));
+
+        details.setStyle(
+            "-fx-background-color: linear-gradient(to right, " +
+            "#780044, #B00065, #D62987);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: #FF9ACB;" +
+            "-fx-border-radius: 18;"
+        );
     }
 
     private Button createButton(String text) {
