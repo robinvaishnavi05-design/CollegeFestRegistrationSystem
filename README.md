@@ -39,7 +39,7 @@ Main tables:
 1. Install JDK and JavaFX.
 2. Install MySQL Server.
 3. Create the college_fest database and required tables.
-4. Configure DBConnection.java with your local database credentials.
+4. Set the COLLEGE_DB_PASSWORD environment variable in Windows with your MySQL password.
 5. Add MySQL Connector/J to the lib folder.
 6. Compile and run FestApp.java.
 
