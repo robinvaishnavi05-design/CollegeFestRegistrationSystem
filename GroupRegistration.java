@@ -134,52 +134,52 @@ public class GroupRegistration {
                         }
                     }
                 }
+// Prevent duplicate group registrations.
+String duplicateQuery =
+    "SELECT COUNT(*) FROM group_team_members " +
+    "WHERE email = ?";
 
-                // Prevent duplicate group registrations.
-                String duplicateQuery =
-                    "SELECT COUNT(*) FROM group_team_members " +
-                    "WHERE email = ?";
+// Prevent individual and group double registration.
+String individualQuery =
+    "SELECT COUNT(*) FROM participants WHERE email = ?";
 
-                // Prevent individual and group double registration.
-                String individualQuery =
-                    "SELECT COUNT(*) FROM participants WHERE email = ?";
+for (String email : emails) {
 
-                for (String email : emails) {
+    try (PreparedStatement ps =
+            con.prepareStatement(duplicateQuery)) {
 
-                    try (PreparedStatement ps =
-                            con.prepareStatement(duplicateQuery)) {
+        ps.setString(1, email.trim());
 
-                        ps.setString(1, email.trim());
+        try (ResultSet rs = ps.executeQuery()) {
+            rs.next();
 
-                        try (ResultSet rs = ps.executeQuery()) {
-                            rs.next();
+            if (rs.getInt(1) > 0) {
+                con.rollback();
 
-                            if (rs.getInt(1) > 0) {
-                                con.rollback();
+                return email
+                    + " is already registered in a team.";
+            }
+        }
+    }
 
-                                return email
-                                    + " is already registered in a team.";
-                            }
-                        }
-                    }
+    try (PreparedStatement ps =
+            con.prepareStatement(individualQuery)) {
 
-                    try (PreparedStatement ps =
-                            con.prepareStatement(individualQuery)) {
+        ps.setString(1, email.trim());
 
-                        ps.setString(1, email.trim());
+        try (ResultSet rs = ps.executeQuery()) {
+            rs.next();
 
-                        try (ResultSet rs = ps.executeQuery()) {
-                            rs.next();
+            if (rs.getInt(1) > 0) {
+                con.rollback();
 
-                            if (rs.getInt(1) > 0) {
-                                con.rollback();
-
-                                return email
-                                    + " is already registered individually.";
-                            }
-                        }
-                    }
-                }
+                return email
+                    + " is already registered individually.";
+            }
+        }
+    }
+}
+                
 
                 // Create the team.
                 int teamId;
