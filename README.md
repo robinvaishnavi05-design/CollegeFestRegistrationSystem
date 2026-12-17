@@ -50,3 +50,12 @@ Main tables:
 
 ## Developer
 College Fest Registration System
+
+## Database Tables
+- `fest_events` – Stores event details and registration limits.
+- `participants` – Stores individual event registrations.
+- `participant_accounts` – Stores participant login accounts.
+- `admin_accounts` – Stores admin login accounts.
+- `volunteers` – Stores volunteer details.
+- `group_teams` – Stores group team information.
+- `group_team_members` – Stores group member details.
