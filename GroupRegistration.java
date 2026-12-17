@@ -3,6 +3,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 
+
 public class GroupRegistration {
 
     public static String registerTeam(
@@ -24,15 +25,17 @@ public class GroupRegistration {
             return "A team must have 2 to 4 members.";
         }
 
-        if (leaderEmail == null || !leaderEmail.equalsIgnoreCase(
-                emails[0].trim())) {
+        if (leaderEmail == null || emails[0] == null
+                || !leaderEmail.trim().equalsIgnoreCase(
+                    emails[0].trim())) {
             return "Participant 1 must be the team leader.";
         }
 
         for (int i = 0; i < names.length; i++) {
+
             if (names[i] == null || names[i].trim().isEmpty()
                     || emails[i] == null
-                    || !emails[i].matches(
+                    || !emails[i].trim().matches(
                         "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"
                     )
                     || phones[i] == null
@@ -41,15 +44,19 @@ public class GroupRegistration {
             }
 
             for (int j = 0; j < i; j++) {
-                if (emails[i].equalsIgnoreCase(emails[j])) {
+                if (emails[i].trim().equalsIgnoreCase(
+                        emails[j].trim())) {
                     return "Duplicate email found in the team.";
                 }
             }
         }
 
         String eventQuery =
-            "SELECT event_type, min_team_size, max_team_size " +
-            "FROM fest_events WHERE event_id = ?";
+            "SELECT event_type, min_team_size, max_team_size, max_teams " +
+            "FROM fest_events WHERE event_id = ? FOR UPDATE";
+
+        String countQuery =
+            "SELECT COUNT(*) FROM group_teams WHERE event_id = ?";
 
         String teamQuery =
             "INSERT INTO group_teams " +
@@ -69,15 +76,19 @@ public class GroupRegistration {
             con.setAutoCommit(false);
 
             try {
+
                 int minSize;
                 int maxSize;
+                int maxTeams;
 
+                // Lock the event row while checking the team limit.
                 try (PreparedStatement ps =
                         con.prepareStatement(eventQuery)) {
 
                     ps.setInt(1, eventId);
 
                     try (ResultSet rs = ps.executeQuery()) {
+
                         if (!rs.next()
                                 || !"GROUP".equalsIgnoreCase(
                                     rs.getString("event_type"))) {
@@ -87,19 +98,49 @@ public class GroupRegistration {
 
                         minSize = rs.getInt("min_team_size");
                         maxSize = rs.getInt("max_team_size");
+                        maxTeams = rs.getInt("max_teams");
+
+                        if (rs.wasNull() || maxTeams <= 0) {
+                            con.rollback();
+                            return "Admin has not configured the team limit.";
+                        }
                     }
                 }
 
+                // Check team member limits.
                 if (names.length < minSize || names.length > maxSize) {
                     con.rollback();
+
                     return "Team size must be between "
                             + minSize + " and " + maxSize + ".";
                 }
 
+                // Check maximum number of teams.
+                try (PreparedStatement ps =
+                        con.prepareStatement(countQuery)) {
+
+                    ps.setInt(1, eventId);
+
+                    try (ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+
+                        int registeredTeams = rs.getInt(1);
+
+                        if (registeredTeams >= maxTeams) {
+                            con.rollback();
+
+                            return "Sorry! Maximum number of teams "
+                                    + "for this event has been reached.";
+                        }
+                    }
+                }
+
+                // Prevent duplicate group registrations.
                 String duplicateQuery =
                     "SELECT COUNT(*) FROM group_team_members " +
                     "WHERE email = ?";
 
+                // Prevent individual and group double registration.
                 String individualQuery =
                     "SELECT COUNT(*) FROM participants WHERE email = ?";
 
@@ -112,8 +153,10 @@ public class GroupRegistration {
 
                         try (ResultSet rs = ps.executeQuery()) {
                             rs.next();
+
                             if (rs.getInt(1) > 0) {
                                 con.rollback();
+
                                 return email
                                     + " is already registered in a team.";
                             }
@@ -127,8 +170,10 @@ public class GroupRegistration {
 
                         try (ResultSet rs = ps.executeQuery()) {
                             rs.next();
+
                             if (rs.getInt(1) > 0) {
                                 con.rollback();
+
                                 return email
                                     + " is already registered individually.";
                             }
@@ -136,6 +181,7 @@ public class GroupRegistration {
                     }
                 }
 
+                // Create the team.
                 int teamId;
 
                 try (PreparedStatement ps = con.prepareStatement(
@@ -149,23 +195,28 @@ public class GroupRegistration {
                     ps.executeUpdate();
 
                     try (ResultSet keys = ps.getGeneratedKeys()) {
+
                         if (!keys.next()) {
                             throw new Exception("Could not create team.");
                         }
+
                         teamId = keys.getInt(1);
                     }
                 }
 
+                // Save all team members.
                 try (PreparedStatement ps =
                         con.prepareStatement(memberQuery)) {
 
                     for (int i = 0; i < names.length; i++) {
+
                         ps.setInt(1, teamId);
                         ps.setString(2, names[i].trim());
                         ps.setString(3, emails[i].trim());
                         ps.setString(4, phones[i].trim());
+
                         ps.setString(5,
-                                i == 0 ? "LEADER" : "MEMBER");
+                            i == 0 ? "LEADER" : "MEMBER");
 
                         ps.addBatch();
                     }
@@ -174,16 +225,21 @@ public class GroupRegistration {
                 }
 
                 con.commit();
+
                 return "Team registered successfully!";
 
             } catch (Exception e) {
+
                 con.rollback();
                 e.printStackTrace();
+
                 return "Team registration failed: " + e.getMessage();
             }
 
         } catch (Exception e) {
+
             e.printStackTrace();
+
             return "Database error: " + e.getMessage();
         }
     }
